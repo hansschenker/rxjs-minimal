@@ -10,7 +10,7 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | --- | --- | --- |
 | MIN-01 | [From Meaningful Names to Fundamental Compositions](MIN-01.md) | Initial chapter documented |
 | MIN-02 | [The Universal flatMap Hypothesis](MIN-02.md) | Documented; restricted hypothesis refuted |
-| MIN-03 | Cardinality and Value Transformation | Planned |
+| MIN-03 | [Cardinality and Value Transformation](MIN-03.md) | Documented |
 | MIN-04 | Concurrency and Flattening Policies | Planned |
 | MIN-05 | State and Memory | Planned |
 | MIN-06 | Lifetime and Cancellation | Planned |
