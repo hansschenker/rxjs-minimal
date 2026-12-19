@@ -47,7 +47,7 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 | [Behavioral checks](examples/verify.mts) | Compare notifications and subscription lifetimes on a virtual clock. |
 | [Timing exercise](examples/measure-map.mts) | Compare the cost of direct mapping with a singleton inner Observable per value. |
 
-The search for a minimal set depends on what we allow as a primitive. Here `mergeMap` can select a single value with `of` or skip it with `EMPTY`. Those choices alone cannot force the subscription to finish as soon as the first value arrives. That gives us a concrete question for the next lesson. **What is the smallest extra capability that gives us control over lifetime?**
+The search for a minimal set depends on what we allow as a primitive. Here `mergeMap` can select a single value with `of` or skip it with `EMPTY`. Those choices alone cannot force the subscription to finish as soon as the first value arrives. [MIN-06 — Lifetime and Cancellation](docs/MIN-06.md) tests how adding `dematerialize` changes that behavior and shows where the result still differs from `take(1)`.
 
 ## Run the examples
 
@@ -55,7 +55,7 @@ Use Node.js 24 and npm from the repository root. The TypeScript files run direct
 
 ```bash
 npm install --no-save --no-package-lock rxjs@7.8.2
-node --test examples/verify.mts
+node --test examples/verify.mts examples/verify-min-06.mts
 node examples/measure-map.mts
 ```
 

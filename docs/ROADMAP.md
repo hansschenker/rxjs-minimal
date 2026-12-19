@@ -13,7 +13,7 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-03 | [Cardinality and Value Transformation](MIN-03.md) | Documented |
 | MIN-04 | Concurrency and Flattening Policies | Planned |
 | MIN-05 | State and Memory | Planned |
-| MIN-06 | Lifetime and Cancellation | Planned |
+| MIN-06 | [Lifetime and Cancellation](MIN-06.md) | [14 tests](../examples/verify-min-06.mts) pass, including a reentrant counterexample |
 | MIN-07 | Time and Scheduling | Planned |
 | MIN-08 | Source Coordination | Planned |
 | MIN-09 | Errors and Completion | Planned |
