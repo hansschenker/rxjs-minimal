@@ -33,6 +33,11 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 </details>
 
+## Research program — MIN-01 to MIN-17
+
+- [Research roadmap](docs/ROADMAP.md) — hypotheses, historical references and verification criteria.
+- [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) — first chapter and teaching method.
+
 ## Explore the project
 
 | Read or run | What to investigate |
