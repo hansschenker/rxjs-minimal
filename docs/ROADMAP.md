@@ -23,8 +23,10 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-13 | [Paul Taylor — The Universal flatMap Statement](MIN-13.md) | [10 tests](../examples/verify-min-13.mts) pass, covering inner subscriptions and two ways that splitting projection from merging changes the outcome |
 | MIN-14 | [Erik Meijer — The lift Abstraction](MIN-14.md) | [8 tests](../examples/verify-min-14.mts) pass, tracing subscription order, delivery and independent map indices |
 | MIN-15 | [Value Transformation versus Observer Transformation](MIN-15.md) | [15 tests](../examples/verify-min-15.mts) pass, comparing scheduled and synchronous delivery, early completion and teardown order |
-| MIN-16 | Compositional Minimalism versus Implementation Minimalism | Planned |
-| MIN-17 | Expressive Power versus Execution Efficiency | Planned |
+| MIN-16 | [Compositional Minimalism versus Implementation Minimalism](MIN-16.md) | [16 tests](../examples/verify-min-16.mts) pass, comparing first and last matches, shared connection code and the order of predicate evaluation |
+| MIN-17 | [Expressive Power versus Execution Efficiency](MIN-17.md) | [13 tests](../examples/verify-min-17.mts) pass, including 1,093 input sequences, two nested counterexamples and measured inner starts. [Benchmark](../examples/measure-min-17.mts) run separately. |
+
+**All 17 chapters are complete.** The [final assessment of H1, H2 and H3](MIN-17.md#what-did-the-seventeen-chapters-establish) distinguishes the constructions we verified, the restricted hypothesis we refuted and the general question that remains open.
 
 ## Hypotheses
 
@@ -34,7 +36,7 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 
 The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwError`, `defer`, `pipe` and pure functions. It excludes custom Observable construction, Subjects, explicit subscriptions and mutable user state. [MIN-02](MIN-02.md) defines Levels A and B and refutes H3 for both with a source that stays open. Level C experiments specify each additional capability and test what it enables.
 
-| Question | Result so far |
+| Question | Finding |
 | --- | --- |
 | Can we queue work? | `mergeMap(project, 1)` implements `concatMap(project)`. Varying the limit alone cannot select switching or ignoring. |
 | Can we remember earlier inputs? | Two indices can encode a running pass count. Adding `scan` lets a projection use a previous object to build a pair. |
@@ -48,8 +50,12 @@ The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwErr
 | Can we split `mergeMap` into `map` and `mergeAll`? | A concurrency limit can delay projection in `mergeMap`. Projecting before the queue can expose a failure sooner. Even without a limit, nested completion can lose a value in the split version. |
 | Which way does a map work? | The destination helps build a receiver for the source. In a chain of two maps the last connects first and projects last. Each has its own index. |
 | Does completing the display stop the reader? | With a synchronous source, registering teardown after subscribing can allow two extra reads. Delivering at virtual time zero can hide the difference. |
+| Can two different behaviors use the same implementation machinery? | First and last matches can use the same connection and teardown code. Their rules differ on what to remember and when to deliver. Combining stages must preserve when the predicate runs. |
+| How much work does one answer require? | For a first pass at position k, the record workflow starts k + 1 inners. Native `first` and the single receiver read the same k scores without per-score inner subscriptions. |
 
 ## Verification
+
+The [full suite](../README.md#run-the-examples) passed all 212 tests with RxJS 7.8.2 and Node.js 24.24.0. Some tests assert the exact difference between a candidate and the reference.
 
 Compare values, ordering, virtual time, completion, errors, subscription and teardown traces, reentrancy, state isolation and sharing across subscriptions. Record assumptions and counterexamples. Benchmark performance separately. Passing finite tests does not prove universal equivalence or minimality.
 

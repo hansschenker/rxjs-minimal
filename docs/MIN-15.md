@@ -117,4 +117,4 @@ The remaining checks cover repeated subscriptions, payload identity, cancellatio
 
 Run `node --test examples/verify-min-15.mts` after the [one-time installation](../README.md#run-the-examples).
 
-[Next on the roadmap — MIN-16, Compositional Minimalism versus Implementation Minimalism](ROADMAP.md)
+[Next — MIN-16, Compositional Minimalism versus Implementation Minimalism](MIN-16.md)

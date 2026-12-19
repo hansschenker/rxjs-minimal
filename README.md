@@ -35,7 +35,7 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 ## Research program — MIN-01 to MIN-17
 
-The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria.
+All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [The final findings](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) explain which questions remain open.
 
 | Chapter | Question to try |
 | --- | --- |
@@ -54,6 +54,8 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [MIN-13 — Paul Taylor — The Universal flatMap Statement](docs/MIN-13.md) | With one request allowed at a time, can invalid request B prevent A from delivering? |
 | [MIN-14 — Erik Meijer — The lift Abstraction](docs/MIN-14.md) | Which map connects first? Can two maps give the same score different indices? |
 | [MIN-15 — Value Transformation versus Observer Transformation](docs/MIN-15.md) | Both displays receive 65 and completion. Why does one reader also read 90 and 42? |
+| [MIN-16 — Compositional Minimalism versus Implementation Minimalism](docs/MIN-16.md) | Why can a second score still cause an error while the first pass is on display? |
+| [MIN-17 — Expressive Power versus Execution Efficiency](docs/MIN-17.md) | How can a search pass 1,093 examples and still report an empty result after showing 65? |
 
 ## Explore the project
 
@@ -64,6 +66,7 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [Behavioral checks](examples/verify.mts) | Compare notifications and subscription lifetimes on a virtual clock. |
 | [Timing exercise](examples/measure-map.mts) | Compare the cost of direct mapping with a singleton inner Observable per value. |
 | [Selection benchmark](examples/measure-min-12.mts) | Compare two filters with two projections when 0%, 50% or 100% of the scores pass. |
+| [First-match benchmark](examples/measure-min-17.mts) | Move one passing score through 100,000 readings. Compare native `first`, a single receiver and two projections over notification records. |
 
 The restricted `mergeMap` vocabulary can select one value and leave the subscription open. MIN-06 adds `dematerialize` to request early completion, then adds `materialize` to let the projection respond to a source that completes during delivery. Changing the concurrency limit in that experiment can even change an error into normal completion.
 
@@ -72,6 +75,8 @@ MIN-07 through MIN-09 ask what can happen **within one instant**. Two workflows 
 MIN-10 through MIN-12 ask **what an observer can tell apart**. A newcomer can reveal whether a completed run was retained. A sensor connection can reveal five milliseconds of unnecessary work. The [removal experiment](docs/MIN-11.md) uses such observations to explain why one shared measurement needs each of seven chosen operations. Change the permitted operations and the answer can change too.
 
 MIN-13 through MIN-15 follow **one subscription in both directions**. Start with [Paul Taylor’s examples](docs/MIN-13.md) of building operators with `flatMap`. Then follow a display back through two maps to the source. The last map connects first and projects last. In the [synchronous reader experiment](examples/verify-min-15.mts), swapping two lines changes how many scores the reader processes even though the display shows exactly the same thing.
+
+MIN-16 and MIN-17 return to **the first passing score**. [Two displays](docs/MIN-16.md) can use the same connection code while one stops at the first pass and the other waits for the last. Then [move the first pass](docs/MIN-17.md) from position 1 to position 100,000. The display still receives 65 and completion. In one construction the number of inner subscriptions rises from 2 to 100,001.
 
 ## Run the examples
 
@@ -82,6 +87,7 @@ npm install --no-save --no-package-lock rxjs@7.8.2
 node --test "examples/verify*.mts"
 node examples/measure-map.mts
 node examples/measure-min-12.mts
+node examples/measure-min-17.mts
 ```
 
 The tests use the RxJS [TestScheduler](https://rxjs.dev/guide/testing/marble-testing). Each dash represents one virtual millisecond. Parentheses group events at the same instant.
