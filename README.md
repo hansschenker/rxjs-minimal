@@ -51,6 +51,9 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [MIN-10 — Distribution and Sharing](docs/MIN-10.md) | Two displays agree on every reading. What will a third see after the sensor completes? |
 | [MIN-11 — The Minimal Generating Set](docs/MIN-11.md) | Can a display join after the sensor disconnects and still get the pair without replay? |
 | [MIN-12 — Semantic and Performance Verification](docs/MIN-12.md) | Two selections have the same count, sum and completion time. Is it safe to choose the faster one? |
+| [MIN-13 — Paul Taylor — The Universal flatMap Statement](docs/MIN-13.md) | With one request allowed at a time, can invalid request B prevent A from delivering? |
+| [MIN-14 — Erik Meijer — The lift Abstraction](docs/MIN-14.md) | Which map connects first? Can two maps give the same score different indices? |
+| [MIN-15 — Value Transformation versus Observer Transformation](docs/MIN-15.md) | Both displays receive 65 and completion. Why does one reader also read 90 and 42? |
 
 ## Explore the project
 
@@ -67,6 +70,8 @@ The restricted `mergeMap` vocabulary can select one value and leave the subscrip
 MIN-07 through MIN-09 ask what can happen **within one instant**. Two workflows can deliver the same values at the same times and still release a resource in a different order. The [backup sensor test](examples/verify-min-09.mts) makes that difference visible. One observer receives a reading and the other gets a busy port error.
 
 MIN-10 through MIN-12 ask **what an observer can tell apart**. A newcomer can reveal whether a completed run was retained. A sensor connection can reveal five milliseconds of unnecessary work. The [removal experiment](docs/MIN-11.md) uses such observations to explain why one shared measurement needs each of seven chosen operations. Change the permitted operations and the answer can change too.
+
+MIN-13 through MIN-15 follow **one subscription in both directions**. Start with [Paul Taylor’s examples](docs/MIN-13.md) of building operators with `flatMap`. Then follow a display back through two maps to the source. The last map connects first and projects last. In the [synchronous reader experiment](examples/verify-min-15.mts), swapping two lines changes how many scores the reader processes even though the display shows exactly the same thing.
 
 ## Run the examples
 

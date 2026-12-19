@@ -90,4 +90,4 @@ The inner counts follow from the construction. The first stage subscribes once p
 
 Virtual time tells us when a score reaches an observer. Elapsed time tells us how long a machine took to execute a workload. The table measures the latter. It neither isolates allocation costs nor predicts a fixed speed ratio. Use the two filters to express the rule directly. The reduction explains why both positions matter and what work the more general composition introduces.
 
-[Next on the roadmap — MIN-13, Paul Taylor and the Universal flatMap Statement](ROADMAP.md)
+[Next — MIN-13, Paul Taylor and the Universal flatMap Statement](MIN-13.md)

@@ -20,9 +20,9 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-10 | [Distribution and Sharing](MIN-10.md) | [12 tests](../examples/verify-min-10.mts) pass, including replay, reset policies and the placement of `take(1)` |
 | MIN-11 | [The Minimal Generating Set](MIN-11.md) | [16 tests](../examples/verify-min-11.mts) pass for a shared measurement, including two constructions and a lifetime counterexample |
 | MIN-12 | [Semantic and Performance Verification](MIN-12.md) | [7 tests](../examples/verify-min-12.mts) pass, including 1,093 score sequences and two counterexamples. [Benchmark](../examples/measure-min-12.mts) run separately. |
-| MIN-13 | Paul Taylor — The Universal flatMap Statement | Source identified |
-| MIN-14 | Erik Meijer — The lift Abstraction | Source identified |
-| MIN-15 | Value Transformation versus Observer Transformation | Planned |
+| MIN-13 | [Paul Taylor — The Universal flatMap Statement](MIN-13.md) | [10 tests](../examples/verify-min-13.mts) pass, covering inner subscriptions and two ways that splitting projection from merging changes the outcome |
+| MIN-14 | [Erik Meijer — The lift Abstraction](MIN-14.md) | [8 tests](../examples/verify-min-14.mts) pass, tracing subscription order, delivery and independent map indices |
+| MIN-15 | [Value Transformation versus Observer Transformation](MIN-15.md) | [15 tests](../examples/verify-min-15.mts) pass, comparing scheduled and synchronous delivery, early completion and teardown order |
 | MIN-16 | Compositional Minimalism versus Implementation Minimalism | Planned |
 | MIN-17 | Expressive Power versus Execution Efficiency | Planned |
 
@@ -45,13 +45,16 @@ The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwErr
 | Can a late observer tell what was shared? | A replay connector stores a reading. Reset policies decide whether it survives completion or the departure of the last observer. A pending delivery can also reach a newcomer without replay. |
 | Is any generating set minimal? | For one shared measurement, removing any of seven chosen operations loses a required behavior. Allowing `throwError` supplies another way to end the sensor branch. H2 for the full operator set remains open. |
 | When can we compare execution cost? | First compare ordered notifications and lifetimes. Two selections agree on ordinary inputs but differ during nested completion. MIN-12 measures the ordinary case at three pass rates. |
+| Can we split `mergeMap` into `map` and `mergeAll`? | A concurrency limit can delay projection in `mergeMap`. Projecting before the queue can expose a failure sooner. Even without a limit, nested completion can lose a value in the split version. |
+| Which way does a map work? | The destination helps build a receiver for the source. In a chain of two maps the last connects first and projects last. Each has its own index. |
+| Does completing the display stop the reader? | With a synchronous source, registering teardown after subscribing can allow two extra reads. Delivering at virtual time zero can hide the difference. |
 
 ## Verification
 
 Compare values, ordering, virtual time, completion, errors, subscription and teardown traces, reentrancy, state isolation and sharing across subscriptions. Record assumptions and counterexamples. Benchmark performance separately. Passing finite tests does not prove universal equivalence or minimality.
 
-## Historical source
+## Historical sources
 
-[Paul Taylor, RxJS operator presentation](https://www.youtube.com/watch?v=FwsITFVks38): 01:24–02:27 discusses flatMap and allocation overhead; 02:43–06:21 describes lift and credits Erik Meijer with the architectural idea. The historical statement is a research motivation, not a proof about RxJS 7.8.2.
+[Paul Taylor’s presentation](https://www.youtube.com/watch?v=FwsITFVks38&t=84s) discusses flatMap and the cost of extra inners at 01:24–02:27. At [02:43–06:21](https://www.youtube.com/watch?v=FwsITFVks38&t=163s) Taylor credits Erik Meijer with the architectural idea and illustrates lift. Taylor’s [2015 proposal](https://github.com/ReactiveX/rxjs/issues/60) describes an observer factory. [MIN-13](MIN-13.md) separates the historical claim from H3, and [MIN-14](MIN-14.md) follows the actual RxJS 7.8.2 implementation.
 
 Guiding principle: Decomposition reveals the primitives. Composition reveals their expressive power.
