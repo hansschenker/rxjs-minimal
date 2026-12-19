@@ -128,4 +128,4 @@ The [tests](../examples/verify-min-09.mts) check notifications, both subscriptio
 
 Run `node --test examples/verify-min-09.mts` after the [one-time installation](../README.md#run-the-examples).
 
-[Next on the roadmap — MIN-10, Distribution and Sharing](ROADMAP.md)
+[Next — MIN-10, Distribution and Sharing](MIN-10.md)

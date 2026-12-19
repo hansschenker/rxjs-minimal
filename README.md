@@ -48,6 +48,9 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [MIN-07 — Time and Scheduling](docs/MIN-07.md) | If A and B arrive at the same times in three workflows, what did each one delay? |
 | [MIN-08 — Source Coordination](docs/MIN-08.md) | Two orders arrive before the first exchange rate. Which order gets priced when the rate arrives? |
 | [MIN-09 — Errors and Completion](docs/MIN-09.md) | Can the backup sensor open the port before the failed sensor releases it? |
+| [MIN-10 — Distribution and Sharing](docs/MIN-10.md) | Two displays agree on every reading. What will a third see after the sensor completes? |
+| [MIN-11 — The Minimal Generating Set](docs/MIN-11.md) | Can a display join after the sensor disconnects and still get the pair without replay? |
+| [MIN-12 — Semantic and Performance Verification](docs/MIN-12.md) | Two selections have the same count, sum and completion time. Is it safe to choose the faster one? |
 
 ## Explore the project
 
@@ -57,10 +60,13 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [Can mergeMap be the only operator?](docs/merge-map-challenge.md) | Derive `map`, `filter` and `skip`. Then try to reproduce `take(1)` on a source that stays open. |
 | [Behavioral checks](examples/verify.mts) | Compare notifications and subscription lifetimes on a virtual clock. |
 | [Timing exercise](examples/measure-map.mts) | Compare the cost of direct mapping with a singleton inner Observable per value. |
+| [Selection benchmark](examples/measure-min-12.mts) | Compare two filters with two projections when 0%, 50% or 100% of the scores pass. |
 
 The restricted `mergeMap` vocabulary can select one value and leave the subscription open. MIN-06 adds `dematerialize` to request early completion, then adds `materialize` to let the projection respond to a source that completes during delivery. Changing the concurrency limit in that experiment can even change an error into normal completion.
 
 MIN-07 through MIN-09 ask what can happen **within one instant**. Two workflows can deliver the same values at the same times and still release a resource in a different order. The [backup sensor test](examples/verify-min-09.mts) makes that difference visible. One observer receives a reading and the other gets a busy port error.
+
+MIN-10 through MIN-12 ask **what an observer can tell apart**. A newcomer can reveal whether a completed run was retained. A sensor connection can reveal five milliseconds of unnecessary work. The [removal experiment](docs/MIN-11.md) uses such observations to explain why one shared measurement needs each of seven chosen operations. Change the permitted operations and the answer can change too.
 
 ## Run the examples
 
@@ -70,6 +76,7 @@ Use Node.js 24 and npm from the repository root. The TypeScript files run direct
 npm install --no-save --no-package-lock rxjs@7.8.2
 node --test "examples/verify*.mts"
 node examples/measure-map.mts
+node examples/measure-min-12.mts
 ```
 
 The tests use the RxJS [TestScheduler](https://rxjs.dev/guide/testing/marble-testing). Each dash represents one virtual millisecond. Parentheses group events at the same instant.
@@ -82,4 +89,4 @@ The tests use the RxJS [TestScheduler](https://rxjs.dev/guide/testing/marble-tes
 | `^` | Subscription begins |
 | `!` | Subscription ends |
 
-The timing exercise uses elapsed time on your machine. Treat the measurements as a local comparison. Passing the checks establishes the illustrated cases. The project has yet to establish a minimal set for all of RxJS.
+The benchmarks use elapsed time on your machine. Treat the measurements as local comparisons. Passing the checks establishes the illustrated cases. The project has yet to establish a minimal set for all of RxJS.

@@ -17,9 +17,9 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-07 | [Time and Scheduling](MIN-07.md) | [22 tests](../examples/verify-min-07.mts) pass, covering scheduled activation, values and terminal notifications |
 | MIN-08 | [Source Coordination](MIN-08.md) | [14 tests](../examples/verify-min-08.mts) pass, including two counterexamples for a `combineLatest` construction |
 | MIN-09 | [Errors and Completion](MIN-09.md) | [19 tests](../examples/verify-min-09.mts) pass, including resource release, replacement and nested failure |
-| MIN-10 | Distribution and Sharing | Planned |
-| MIN-11 | The Minimal Generating Set | Planned |
-| MIN-12 | Semantic and Performance Verification | Planned |
+| MIN-10 | [Distribution and Sharing](MIN-10.md) | [12 tests](../examples/verify-min-10.mts) pass, including replay, reset policies and the placement of `take(1)` |
+| MIN-11 | [The Minimal Generating Set](MIN-11.md) | [16 tests](../examples/verify-min-11.mts) pass for a shared measurement, including two constructions and a lifetime counterexample |
+| MIN-12 | [Semantic and Performance Verification](MIN-12.md) | [7 tests](../examples/verify-min-12.mts) pass, including 1,093 score sequences and two counterexamples. [Benchmark](../examples/measure-min-12.mts) run separately. |
 | MIN-13 | Paul Taylor — The Universal flatMap Statement | Source identified |
 | MIN-14 | Erik Meijer — The lift Abstraction | Source identified |
 | MIN-15 | Value Transformation versus Observer Transformation | Planned |
@@ -42,6 +42,9 @@ The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwErr
 | Can we act five milliseconds later? | A scheduled `timer` supplies a future tick. Its placement decides whether to start a subscription, deliver a value or deliver a notification. |
 | Can we combine the latest values? | Tagging each input and adding `scan` reproduces the tested pairs. Subscription and teardown order can still differ from `combineLatest`. |
 | Can we continue after a terminal event? | A queue can append work after success. With `materialize` and `dematerialize`, completion can close the queue while failure lets a fixed backup start after release. |
+| Can a late observer tell what was shared? | A replay connector stores a reading. Reset policies decide whether it survives completion or the departure of the last observer. A pending delivery can also reach a newcomer without replay. |
+| Is any generating set minimal? | For one shared measurement, removing any of seven chosen operations loses a required behavior. Allowing `throwError` supplies another way to end the sensor branch. H2 for the full operator set remains open. |
+| When can we compare execution cost? | First compare ordered notifications and lifetimes. Two selections agree on ordinary inputs but differ during nested completion. MIN-12 measures the ordinary case at three pass rates. |
 
 ## Verification
 
