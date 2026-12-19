@@ -14,9 +14,9 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-04 | [Concurrency and Flattening Policies](MIN-04.md) | [21 tests](../examples/verify-min-04.mts) pass, including projection order and reentrant inputs |
 | MIN-05 | [State and Memory](MIN-05.md) | [10 tests](../examples/verify-min-05.mts) pass, including 511 Boolean sequences, object identity and sharing |
 | MIN-06 | [Lifetime and Cancellation](MIN-06.md) | [16 tests](../examples/verify-min-06.mts) pass, including a reentrant counterexample and a second construction |
-| MIN-07 | Time and Scheduling | Planned |
-| MIN-08 | Source Coordination | Planned |
-| MIN-09 | Errors and Completion | Planned |
+| MIN-07 | [Time and Scheduling](MIN-07.md) | [22 tests](../examples/verify-min-07.mts) pass, covering scheduled activation, values and terminal notifications |
+| MIN-08 | [Source Coordination](MIN-08.md) | [14 tests](../examples/verify-min-08.mts) pass, including two counterexamples for a `combineLatest` construction |
+| MIN-09 | [Errors and Completion](MIN-09.md) | [19 tests](../examples/verify-min-09.mts) pass, including resource release, replacement and nested failure |
 | MIN-10 | Distribution and Sharing | Planned |
 | MIN-11 | The Minimal Generating Set | Planned |
 | MIN-12 | Semantic and Performance Verification | Planned |
@@ -39,6 +39,9 @@ The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwErr
 | Can we queue work? | `mergeMap(project, 1)` implements `concatMap(project)`. Varying the limit alone cannot select switching or ignoring. |
 | Can we remember earlier inputs? | Two indices can encode a running pass count. Adding `scan` lets a projection use a previous object to build a pair. |
 | Can we finish after one value? | `dematerialize` enables early completion. Adding `materialize` also preserves the tested nested completion order when terminal records are admitted immediately. |
+| Can we act five milliseconds later? | A scheduled `timer` supplies a future tick. Its placement decides whether to start a subscription, deliver a value or deliver a notification. |
+| Can we combine the latest values? | Tagging each input and adding `scan` reproduces the tested pairs. Subscription and teardown order can still differ from `combineLatest`. |
+| Can we continue after a terminal event? | A queue can append work after success. With `materialize` and `dematerialize`, completion can close the queue while failure lets a fixed backup start after release. |
 
 ## Verification
 

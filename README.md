@@ -45,6 +45,9 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [MIN-04 — Concurrency and Flattening Policies](docs/MIN-04.md) | What happens to A and B if B arrives while A is active? |
 | [MIN-05 — State and Memory](docs/MIN-05.md) | Can two indices count passes? Can they recover the previous object? |
 | [MIN-06 — Lifetime and Cancellation](docs/MIN-06.md) | What if the source completes while the observer is receiving A? |
+| [MIN-07 — Time and Scheduling](docs/MIN-07.md) | If A and B arrive at the same times in three workflows, what did each one delay? |
+| [MIN-08 — Source Coordination](docs/MIN-08.md) | Two orders arrive before the first exchange rate. Which order gets priced when the rate arrives? |
+| [MIN-09 — Errors and Completion](docs/MIN-09.md) | Can the backup sensor open the port before the failed sensor releases it? |
 
 ## Explore the project
 
@@ -56,6 +59,8 @@ The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted build
 | [Timing exercise](examples/measure-map.mts) | Compare the cost of direct mapping with a singleton inner Observable per value. |
 
 The restricted `mergeMap` vocabulary can select one value and leave the subscription open. MIN-06 adds `dematerialize` to request early completion, then adds `materialize` to let the projection respond to a source that completes during delivery. Changing the concurrency limit in that experiment can even change an error into normal completion.
+
+MIN-07 through MIN-09 ask what can happen **within one instant**. Two workflows can deliver the same values at the same times and still release a resource in a different order. The [backup sensor test](examples/verify-min-09.mts) makes that difference visible. One observer receives a reading and the other gets a busy port error.
 
 ## Run the examples
 

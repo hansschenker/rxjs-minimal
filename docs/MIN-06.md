@@ -144,4 +144,4 @@ node --test examples/verify-min-06.mts
 
 The first extension supplies early normal completion for the ordinary cases. The second also preserves the nested order in the tested cases, provided it can admit the terminal record immediately. These traces establish neither universal equivalence nor the weakest sufficient primitive. Use `take(1)` in application code.
 
-[Next on the roadmap — MIN-07, Time and Scheduling](ROADMAP.md)
+[Next — MIN-07, Time and Scheduling](MIN-07.md)
