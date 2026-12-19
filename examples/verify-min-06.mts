@@ -2,12 +2,12 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  EMPTY, Subject, dematerialize, finalize, mergeMap, of, share, take, tap,
-  type Observable, type Subscription
+  EMPTY, Subject, dematerialize, finalize, materialize, mergeMap, of, share, take, tap,
+  type Observable, type ObservableNotification, type Subscription
 } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 
-// Only this candidate has the vocabulary restriction from MIN-02, extended by dematerialize.
+// Candidate 1 adds dematerialize to the vocabulary from MIN-02.
 const takeOne = <T,>(source$: Observable<T>): Observable<T> =>
   source$.pipe(
     mergeMap((value, index) =>
@@ -18,15 +18,26 @@ const takeOne = <T,>(source$: Observable<T>): Observable<T> =>
     dematerialize()
   )
 
+// Candidate 2 also admits source terminals as records, even during the first delivery.
+const takeOneWithTerminals = <T,>(source$: Observable<T>, concurrent = Infinity): Observable<T> =>
+  source$.pipe(
+    materialize(),
+    mergeMap((event, index): Observable<ObservableNotification<T>> => {
+      if (event.kind !== 'N') return of(event)
+      return index === 0 ? of(event, { kind: 'C' } as const) : EMPTY
+    }, concurrent),
+    dematerialize()
+  )
+
 // The reference and the test harness may use the full RxJS API.
 type TakeOne = <T>(source$: Observable<T>) => Observable<T>
 const native: TakeOne = source$ => source$.pipe(take(1))
-const implementations: readonly TakeOne[] = [native, takeOne]
+const implementations: readonly TakeOne[] = [native, takeOne, takeOneWithTerminals]
 const clock = (): TestScheduler => new TestScheduler(
   (actual: unknown, expected: unknown): void => deepStrictEqual(actual, expected)
 )
 
-// Each case checks both implementations against independent notification and lifetime traces.
+// Each case checks all three implementations against independent notification and lifetime traces.
 type Trace = {
   name: string
   input: string
@@ -157,7 +168,7 @@ test('the index guard suppresses a second value sent from inside next A', () => 
   }
 })
 
-test('an error sent from inside next A reaches both observers before next returns', () => {
+test('an error sent from inside next A reaches the observer before next returns', () => {
   for (const run of implementations) {
     deepStrictEqual(reenter(run, 'error'), ['next A', 'error failure', 'back in next A'])
   }
@@ -166,4 +177,36 @@ test('an error sent from inside next A reaches both observers before next return
 test('counterexample: nested source completion changes the order of events', () => {
   deepStrictEqual(reenter(native, 'complete'), ['next A', 'complete', 'back in next A'])
   deepStrictEqual(reenter(takeOne, 'complete'), ['next A', 'back in next A', 'complete'])
+  deepStrictEqual(reenter(takeOneWithTerminals, 'complete'), ['next A', 'complete', 'back in next A'])
+})
+
+test('queuing the terminal record delays nested completion and can hide a nested error', () => {
+  const queued: TakeOne = source$ => takeOneWithTerminals(source$, 1)
+  deepStrictEqual(reenter(queued, 'complete'), ['next A', 'back in next A', 'complete'])
+  deepStrictEqual(reenter(queued, 'error'), ['next A', 'back in next A', 'complete'])
+})
+
+test('cancellation after nested source completion makes the order difference observable', () => {
+  const completeThenCancel = (run: TakeOne): string[] => {
+    const source = new Subject<string>()
+    const events: string[] = []
+    const tracked$ = source.pipe(finalize(() => events.push('teardown')))
+    const subscription = run(tracked$).subscribe({
+      next: value => {
+        events.push('next ' + value)
+        source.complete()
+        events.push('back in next A')
+        subscription.unsubscribe()
+      },
+      complete: () => events.push('complete')
+    })
+    source.next('A')
+    strictEqual(subscription.closed, true)
+    return events
+  }
+
+  const expected = ['next A', 'complete', 'teardown', 'back in next A']
+  deepStrictEqual(completeThenCancel(native), expected)
+  deepStrictEqual(completeThenCancel(takeOne), ['next A', 'teardown', 'back in next A'])
+  deepStrictEqual(completeThenCancel(takeOneWithTerminals), expected)
 })

@@ -35,8 +35,16 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 ## Research program — MIN-01 to MIN-17
 
-- [Research roadmap](docs/ROADMAP.md) — hypotheses, historical references and verification criteria.
-- [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) — first chapter and teaching method.
+The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria.
+
+| Chapter | Question to try |
+| --- | --- |
+| [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) | Which decision is hidden inside a familiar name? |
+| [MIN-02 — The Universal flatMap Hypothesis](docs/MIN-02.md) | What may we use alongside `mergeMap`? |
+| [MIN-03 — Cardinality and Value Transformation](docs/MIN-03.md) | How many outputs can one input produce? |
+| [MIN-04 — Concurrency and Flattening Policies](docs/MIN-04.md) | What happens to A and B if B arrives while A is active? |
+| [MIN-05 — State and Memory](docs/MIN-05.md) | Can two indices count passes? Can they recover the previous object? |
+| [MIN-06 — Lifetime and Cancellation](docs/MIN-06.md) | What if the source completes while the observer is receiving A? |
 
 ## Explore the project
 
@@ -47,7 +55,7 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 | [Behavioral checks](examples/verify.mts) | Compare notifications and subscription lifetimes on a virtual clock. |
 | [Timing exercise](examples/measure-map.mts) | Compare the cost of direct mapping with a singleton inner Observable per value. |
 
-The search for a minimal set depends on what we allow as a primitive. Here `mergeMap` can select a single value with `of` or skip it with `EMPTY`. Those choices alone cannot force the subscription to finish as soon as the first value arrives. [MIN-06 — Lifetime and Cancellation](docs/MIN-06.md) tests how adding `dematerialize` changes that behavior and shows where the result still differs from `take(1)`.
+The restricted `mergeMap` vocabulary can select one value and leave the subscription open. MIN-06 adds `dematerialize` to request early completion, then adds `materialize` to let the projection respond to a source that completes during delivery. Changing the concurrency limit in that experiment can even change an error into normal completion.
 
 ## Run the examples
 
@@ -55,7 +63,7 @@ Use Node.js 24 and npm from the repository root. The TypeScript files run direct
 
 ```bash
 npm install --no-save --no-package-lock rxjs@7.8.2
-node --test examples/verify.mts examples/verify-min-06.mts
+node --test "examples/verify*.mts"
 node examples/measure-map.mts
 ```
 

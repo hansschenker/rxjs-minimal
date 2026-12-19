@@ -62,4 +62,4 @@ Compare next values and counts, order, timestamps, completion/error and subscrip
 
 Cardinality describes how much flows; projection describes what flows; timing describes when; flattening policy describes how inner computations coexist; lifetime describes when computation stops. Cardinality is a fundamental dimension, not a complete specification of reactive behavior.
 
-Next: MIN-04 — Concurrency and Flattening Policies.
+[Next — MIN-04, Concurrency and Flattening Policies](MIN-04.md)

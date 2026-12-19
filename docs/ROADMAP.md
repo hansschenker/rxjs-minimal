@@ -11,9 +11,9 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-01 | [From Meaningful Names to Fundamental Compositions](MIN-01.md) | Initial chapter documented |
 | MIN-02 | [The Universal flatMap Hypothesis](MIN-02.md) | Documented; restricted hypothesis refuted |
 | MIN-03 | [Cardinality and Value Transformation](MIN-03.md) | Documented |
-| MIN-04 | Concurrency and Flattening Policies | Planned |
-| MIN-05 | State and Memory | Planned |
-| MIN-06 | [Lifetime and Cancellation](MIN-06.md) | [14 tests](../examples/verify-min-06.mts) pass, including a reentrant counterexample |
+| MIN-04 | [Concurrency and Flattening Policies](MIN-04.md) | [21 tests](../examples/verify-min-04.mts) pass, including projection order and reentrant inputs |
+| MIN-05 | [State and Memory](MIN-05.md) | [10 tests](../examples/verify-min-05.mts) pass, including 511 Boolean sequences, object identity and sharing |
+| MIN-06 | [Lifetime and Cancellation](MIN-06.md) | [16 tests](../examples/verify-min-06.mts) pass, including a reentrant counterexample and a second construction |
 | MIN-07 | Time and Scheduling | Planned |
 | MIN-08 | Source Coordination | Planned |
 | MIN-09 | Errors and Completion | Planned |
@@ -32,7 +32,13 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 - H2: A small generating set can express the target operator behaviors.
 - H3: mergeMap can be the sole transformation operator given a specified supporting vocabulary.
 
-Initial H3 vocabulary: mergeMap, of, EMPTY, NEVER, throwError, defer, pipe and pure functions. Exclude custom Observable construction, Subjects, explicit subscriptions and mutable user state initially. Record any extension explicitly. H3 is not established; early termination is a known challenge.
+The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwError`, `defer`, `pipe` and pure functions. It excludes custom Observable construction, Subjects, explicit subscriptions and mutable user state. [MIN-02](MIN-02.md) defines Levels A and B and refutes H3 for both with a source that stays open. Level C experiments specify each additional capability and test what it enables.
+
+| Question | Result so far |
+| --- | --- |
+| Can we queue work? | `mergeMap(project, 1)` implements `concatMap(project)`. Varying the limit alone cannot select switching or ignoring. |
+| Can we remember earlier inputs? | Two indices can encode a running pass count. Adding `scan` lets a projection use a previous object to build a pair. |
+| Can we finish after one value? | `dematerialize` enables early completion. Adding `materialize` also preserves the tested nested completion order when terminal records are admitted immediately. |
 
 ## Verification
 
