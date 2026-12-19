@@ -28,6 +28,8 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 
 **All 17 chapters are complete.** The [final assessment of H1, H2 and H3](MIN-17.md#what-did-the-seventeen-chapters-establish) distinguishes the constructions we verified, the restricted hypothesis we refuted and the general question that remains open.
 
+[Final conclusion — Can flatMap implement every RxJS operator?](CONCLUSION.md) evaluates Paul Taylor’s statement and presents our proposed reformulation.
+
 ## Hypotheses
 
 - H1: Many named operators are compositions or specializations of more general operations.

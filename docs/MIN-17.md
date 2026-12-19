@@ -116,4 +116,6 @@ For the classroom display, write `first(passes)`. To teach it, expand the name. 
 
 **The first chapter asked what the name hides. The last asks what the execution has to do to keep that promise.**
 
+[Final conclusion — Can flatMap implement every RxJS operator?](CONCLUSION.md)
+
 [Return to the opening prediction](../README.md#start-with-a-prediction) · [Research roadmap](ROADMAP.md)

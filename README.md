@@ -35,7 +35,9 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 ## Research program — MIN-01 to MIN-17
 
-All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [The final findings](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) explain which questions remain open.
+All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [MIN-17](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) summarizes the findings for each hypothesis.
+
+**[Final conclusion — Can flatMap implement every RxJS operator?](docs/CONCLUSION.md)** We evaluate Paul Taylor’s statement, show why a single reading followed by silence tests the limits of `flatMap`, and propose a reformulation.
 
 | Chapter | Question to try |
 | --- | --- |
