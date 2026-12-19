@@ -39,6 +39,8 @@ All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out t
 
 **[Final conclusion — Can flatMap implement every RxJS operator?](docs/CONCLUSION.md)** We evaluate Paul Taylor’s statement, show why a single reading followed by silence tests the limits of `flatMap`, and propose a reformulation.
 
+> **In our attempt to reduce RxJS to its minimum, we considerably expanded our understanding of RxJS.**
+
 | Chapter | Question to try |
 | --- | --- |
 | [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) | Which decision is hidden inside a familiar name? |
