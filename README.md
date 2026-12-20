@@ -85,6 +85,8 @@ MIN-16 and MIN-17 return to **the first passing score**. [Two displays](docs/MIN
 
 MIN-18 asks **which way the types point**. One function turns a source of apples into a source of weights. The same function turns a receiver of weights into a receiver of apples. In the [two-display experiment](examples/verify-min-18.mts), moving the scale across `share()` leaves both displays unchanged and doubles the number of weighings.
 
+Apply Anders Hejlsberg’s safety test to [one RxJS operator](docs/MIN-18.md#one-operatorfunction-two-directions). Its input is contravariant and its output is covariant. Two apple sorters fit the same `OperatorFunction<Apple, Fruit>` position. Why does one disconnect after the first apple?
+
 ## Run the examples
 
 Use Node.js 24 and npm from the repository root. The TypeScript files run directly with Node's built-in type stripping.

@@ -2,8 +2,8 @@
 import { deepStrictEqual, notStrictEqual, strictEqual } from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  EMPTY, map, mergeMap, of, share, take,
-  type Observable, type Observer, type Subject
+  EMPTY, filter, map, mergeMap, of, share, take,
+  type MonoTypeOperatorFunction, type Observable, type Observer, type OperatorFunction, type Subject
 } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 
@@ -24,6 +24,21 @@ export type VarianceChecks = [
   No<Fits<Subject<Fruit>, Subject<Apple>>>
 ]
 
+export type OperatorVarianceChecks = [
+  // Change only the input. Both stations promise apples.
+  Yes<Fits<OperatorFunction<Fruit, Apple>, OperatorFunction<Apple, Apple>>>,
+  No<Fits<OperatorFunction<Apple, Apple>, OperatorFunction<Fruit, Apple>>>,
+  // Change only the output. Both stations accept fruit.
+  Yes<Fits<OperatorFunction<Fruit, Apple>, OperatorFunction<Fruit, Fruit>>>,
+  No<Fits<OperatorFunction<Fruit, Fruit>, OperatorFunction<Fruit, Apple>>>,
+  // Change both ends at once.
+  Yes<Fits<OperatorFunction<Fruit, Apple>, OperatorFunction<Apple, Fruit>>>,
+  No<Fits<OperatorFunction<Apple, Fruit>, OperatorFunction<Fruit, Apple>>>,
+  // Reusing the same type at both ends rules out either substitution.
+  No<Fits<MonoTypeOperatorFunction<Apple>, MonoTypeOperatorFunction<Fruit>>>,
+  No<Fits<MonoTypeOperatorFunction<Fruit>, MonoTypeOperatorFunction<Apple>>>
+]
+
 const a: Apple = { kind: 'apple', id: 'A', grams: 150 }
 const b: Apple = { kind: 'apple', id: 'B', grams: 150 }
 const weigh = (apple: Apple): number => apple.grams
@@ -40,6 +55,31 @@ const contramap = <A, B>(project: (value: A) => B) =>
 const clock = (): TestScheduler => new TestScheduler(
   (actual: unknown, expected: unknown): void => deepStrictEqual(actual, expected)
 )
+
+const isApple = (fruit: Fruit): fruit is Apple => fruit.kind === 'apple'
+const sortApples: OperatorFunction<Fruit, Apple> = filter(isApple)
+const firstApple: OperatorFunction<Fruit, Apple> = source$ =>
+  source$.pipe(sortApples, take(1))
+
+test('the sorter accepts mixed fruit and forwards only apples at their original times', () => {
+  clock().run(({ cold, expectObservable, expectSubscriptions }) => {
+    const p: Fruit = { kind: 'pear', grams: 180 }
+    const fruit$ = cold<Fruit>('-p-a-b-|', { p, a, b })
+    expectObservable(fruit$.pipe(sortApples)).toBe('---a-b-|', { a, b })
+    expectSubscriptions(fruit$.subscriptions).toBe('^------!')
+  })
+})
+
+test('two operators fit the same station but disconnect at different times', () => {
+  const all: OperatorFunction<Apple, Fruit> = sortApples
+  const first: OperatorFunction<Apple, Fruit> = firstApple
+  clock().run(({ cold, expectObservable, expectSubscriptions }) => {
+    const apples$ = cold<Apple>('-a-b-|', { a, b })
+    expectObservable(apples$.pipe(all)).toBe('-a-b-|', { a, b })
+    expectObservable(apples$.pipe(first)).toBe('-(a|)', { a })
+    expectSubscriptions(apples$.subscriptions).toBe(['^----!', '^!'])
+  })
+})
 
 test('a weight receiver accepts both apples without reconstructing either one', () => {
   notStrictEqual(a.id, b.id)
