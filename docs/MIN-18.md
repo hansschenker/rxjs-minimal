@@ -214,4 +214,28 @@ npx tsc --strict --noEmit --target es2022 --module nodenext examples/verify-min-
 
 The checks use the complete declared types. TypeScript [checks method parameters differently from function properties](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html#strict-function-types). A smaller interface with only a `next` method can give different results.
 
+## Final Conclusion — Why RxJS 5 introduced `lift()`
+
+**Performance was the original engineering motivation. Observer transformation was the conceptual breakthrough. Control over reactive execution was the architectural gain.**
+
+RxJS 5 needed an efficient way to connect operators that make very different decisions. Look at the source of [`map`](https://github.com/ReactiveX/rxjs/blob/5.5.12/src/operators/map.ts#L44), [`take`](https://github.com/ReactiveX/rxjs/blob/5.5.12/src/operators/take.ts#L47) and [`mergeMap`](https://github.com/ReactiveX/rxjs/blob/5.5.12/src/operators/mergeMap.ts#L81) in RxJS 5.5.12. **All three call `source.lift(...)`.** Even the merge policy behind `flatMap` uses the same mechanism as a simple map.
+
+### The practical motivation — Performance
+
+Weighing an apple needs one calculation. Expressing it as `flatMap(apple => of(weigh(apple)))` adds an inner Observable and a subscription for every apple. [Paul Taylor’s example](https://www.youtube.com/watch?v=FwsITFVks38&t=101s) illustrates the cost of that possible construction. A map can instead prepare one receiver per subscription and reuse it for every apple. The [RxJS 5 proposal](https://github.com/ReactiveX/rxjs/issues/60) also aimed to reduce temporary closures and shorten the subscription call stack.
+
+### The architectural gain — Control
+
+A `flatMap` projection decides what one input contributes. The merge policy decides when the result can complete. That explains why the singleton inner in our experiment finished at 10 ms while the display remained exposed to the error at 30 ms.
+
+With `lift()`, each operator can define how its receiver handles values, errors and completion, and how it links the upstream subscription to the destination. The receiver for `take(1)` can complete the display after A and release its connection immediately. **Deciding which values to deliver and deciding when to terminate a subscription are fundamentally different responsibilities.**
+
+### The conceptual insight — Change of perspective
+
+[Taylor credits Erik Meijer](https://www.youtube.com/watch?v=FwsITFVks38&t=163s) with suggesting the change. Our interpretation through variance gives us two ways to read one map. Looking forward, we turn a source of apples into a source of weights. Looking backward, we turn a receiver of weights into a receiver of apples. The same `weigh` function serves both directions.
+
+During **Description** and **Composition**, [`lift()`](https://github.com/ReactiveX/rxjs/blob/5.5.12/src/Observable.ts#L69-L74) records the source and operator on a new Observable. At **Activation**, [`subscribe()`](https://github.com/ReactiveX/rxjs/blob/5.5.12/src/Observable.ts#L195-L203) invokes the operator to prepare the receiver. During **Execution**, notifications travel through the connected Subscribers. At **Termination**, the subscription links determine which resources are released.
+
+> **With `flatMap`, we compose reactive computations. With `lift`, we construct the machinery that executes reactive computations.**
+
 [Return to RxJS Minimal](../README.md) · [Research roadmap](ROADMAP.md)

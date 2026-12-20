@@ -41,6 +41,8 @@ The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the con
 
 > **In our attempt to reduce RxJS to its minimum, we considerably expanded our understanding of RxJS.**
 
+**[MIN-18 final conclusion — Why RxJS 5 introduced `lift()`](docs/MIN-18.md#final-conclusion--why-rxjs-5-introduced-lift)** What do `map`, `take` and `mergeMap` share? Follow the RxJS 5 source to see how each operator connects a receiver and decides what to deliver and when to stop.
+
 | Chapter | Question to try |
 | --- | --- |
 | [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) | Which decision is hidden inside a familiar name? |
