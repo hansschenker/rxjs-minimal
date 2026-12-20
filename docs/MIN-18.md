@@ -203,23 +203,106 @@ Completing the singleton inner leaves the outer subscription open. [`take(1)`](h
 
 **Variance explains which receiver fits. The operator decides what to deliver. Subscription ownership determines which work can stop.**
 
-### User-friendly names for `operate()`, `lift()` and `init()`
+### How `init()` gets its source and destination
 
-When does the conveyor actually start? Follow [`take(1)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L48-L70) through three steps. The middle column gives our teaching names for the [RxJS 7.8.2 internals](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L13-L32). Application code keeps the usual RxJS names.
+**`init()` is where the Observable and Subscriber meet.** It is the operator-specific function passed to `operate()`. Its job is to establish the connection and decide how to handle notifications for this subscription.
 
-| RxJS internal | Teaching name | What happens in this example |
-| --- | --- | --- |
-| `operate()` | `createPipeableOperator()` | **Configuration.** Calling `take(1)` creates a reusable function that will accept a source Observable. |
-| `lift()` | **`createObservableWithOperator()`** | **Composition.** Applying that function creates a new Observable that remembers the source and the operator to invoke on subscription. |
-| `init()` | `connectSourceToDestination()` | **Activation.** On each subscription, this initializer starts a fresh counter, prepares the receiver and subscribes it to the source. |
+#### 1. Where do the two arguments come from?
+
+Consider the middle operator in this workflow. Which source and which destination does `filter` see?
 
 ```ts
-const firstOnly = take<Apple>(1)                    // calls operate()
+const result$ = source$.pipe(
+  map(double),
+  filter(isPositive),
+  take(3)
+)
+
+result$.subscribe(display)
+```
+
+| Argument to `filter`’s initializer | Where it comes from | When it becomes available |
+| --- | --- | --- |
+| `source` | The Observable returned by applying `map(double)` | During composition, when we apply `filter(isPositive)` to that Observable. |
+| `destination` | The Subscriber that `take(3)` prepares to receive passing values | During activation, when `take` subscribes to the filtered Observable. |
+
+**The source comes from the left during composition. The destination comes from the right during subscription.** Both are local to the operator. The original `source$` is one stage farther upstream, and the final display is one stage farther downstream.
+
+#### 2. How does RxJS bring them together?
+
+In RxJS 7.8.2, [`operate(init)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L17-L32) returns a function that remembers `init` through a closure. Applying that function calls [`lift()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L60-L65). The resulting Observable stores its upstream `source` and a wrapper function in its `operator` field. Here is the essential part, with type checks and error handling omitted.
+
+```js
+function operate(init) {
+  return source => source.lift(function (liftedSource) {
+    return init(liftedSource, this)
+  })
+}
+```
+
+When `take` subscribes to the filtered Observable, [`subscribe()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L209-L217) retrieves the stored operator and source and makes the decisive call.
+
+```ts
+operator.call(subscriber, source)
+```
+
+JavaScript’s `Function.call` uses its first argument as `this` inside the regular wrapper function. Its second argument becomes the wrapper’s first parameter, `liftedSource`. That is why the wrapper uses a regular function. An arrow function would capture `this` from its surroundings.
+
+| Inside the wrapper | For this particular `filter` |
+| --- | --- |
+| `liftedSource` | The mapped Observable |
+| `this` | The Subscriber created by `take(3)` |
+| `init(liftedSource, this)` | `init(mapped$, takeSubscriber)` |
+
+#### 3. What does `init()` do with them?
+
+Here is [the initializer in `filter`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/filter.ts#L61-L75) written with descriptive names and the optional predicate context omitted.
+
+```js
+const init = (source, destination) => {
+  let index = 0
+  const filterSubscriber = createOperatorSubscriber(destination, value => {
+    if (isPositive(value, index++)) destination.next(value)
+  })
+  source.subscribe(filterSubscriber)
+}
+```
+
+The initializer runs once each time this stage is subscribed to. The predicate runs once per incoming value. Each subscription gets its own index and receiver. The [Subscriber constructor](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L47-L55) links the receiver to its destination **before** the source can deliver its first value.
+
+With a cold source that sends `-1, 2, 3, 4, 5` synchronously, the display receives `4, 6, 8` and completion. After the third positive value, `take(3)` closes the connection through `filter` and `map`. A source that checks whether its Subscriber is closed can stop before reading `5`. No scheduler or sharing is involved.
+
+<a name="user-friendly-names-for-operate-lift-and-init"></a>
+
+#### 4. Our user-friendly names make this much clearer
+
+Return to the apple conveyor and follow [`take(1)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L48-L70). The middle column gives our teaching names. Application code keeps the usual RxJS names.
+
+| RxJS name | Teaching name | Responsibility |
+| --- | --- | --- |
+| `operate()` | `createPipeableOperator()` | Prepare a reusable operator from the initializer. |
+| `lift()` | **`createObservableWithOperator()`** | Create an Observable that remembers its source and operator. |
+| `subscribe()` | `subscribe()` | Activate the stage and supply the destination Subscriber to the stored operator. |
+| `init()` | `connectSourceToDestination()` | Start a fresh counter, prepare the receiver and subscribe it to the source. |
+
+Four roles appear in three lines of JavaScript. The last line accounts for two of them. We call `subscribe()`, and RxJS invokes the initializer for us.
+
+```js
+const firstOnly = take(1)                          // calls operate()
 const firstApple$ = apples$.pipe(firstOnly)         // calls lift()
 const connection = firstApple$.subscribe(showApple) // triggers init()
 ```
 
-**Our preferred name for `lift()` is `createObservableWithOperator()`.** We also considered `createLinkedObservable()` and `createOperatorObservable()`. The preferred name tells us both what we create and what we attach to it. We reserve **connect** for the third step. With a cold conveyor, the first two lines can run without a single apple moving.
+**Our preferred name for `lift()` is `createObservableWithOperator()`.** We also considered `createLinkedObservable()` and `createOperatorObservable()`. The preferred name tells us both what we create and what we attach to it. We reserve **connect** for the work of `init()` during subscription. With a cold conveyor, the first two lines can run without a single apple moving.
+
+#### 5. The essential insight
+
+> **`operate()` prepares the instructions.**  
+> **`lift()` remembers the instructions and their source.**  
+> **`subscribe()` supplies the destination.**  
+> **`init()` executes the instructions to establish the connection.**
+
+**`init()` is where the static description of a reactive computation becomes an active reactive computation.**
 
 ### Run the checks
 
