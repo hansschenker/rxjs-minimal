@@ -246,7 +246,7 @@ When `take` subscribes to the filtered Observable, [`subscribe()`](https://githu
 operator.call(subscriber, source)
 ```
 
-JavaScript’s `Function.call` uses its first argument as `this` inside the regular wrapper function. Its second argument becomes the wrapper’s first parameter, `liftedSource`. That is why the wrapper uses a regular function. An arrow function would capture `this` from its surroundings.
+In the original RxJS implementation, `operator` is a function. JavaScript’s `Function.prototype.call` uses its first argument as `this` inside that function. Its second argument becomes the wrapper’s first parameter, `liftedSource`. That is why the wrapper uses a regular function. An arrow function would capture `this` from its surroundings.
 
 | Inside the wrapper | For this particular `filter` |
 | --- | --- |
@@ -305,6 +305,59 @@ const connection = firstApple$.subscribe(showApple) // triggers init()
 > **`init()` executes the instructions to establish the connection.**
 
 **`init()` is where the static description of a reactive computation becomes an active reactive computation.**
+
+### A functional rewrite without `this`
+
+**Can we give the destination a name in the parameter list?** Look at the one line that [RxJS 7.8.2 executes at subscription](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L209-L221).
+
+```js
+operator.call(subscriber, source)
+```
+
+Read it twice. First imagine that `operator` is a function. Then imagine that it is an object with a method named `call`. The line stays exactly the same. What changes is how JavaScript passes the two arguments.
+
+| What `lift()` stores | Where `subscriber` goes | Where `source` goes |
+| --- | --- | --- |
+| A function, as in RxJS’s `operate()` | Becomes `this` through `Function.prototype.call` | First parameter, `liftedSource` |
+| An object with its own `call` method | First parameter, `destination` | Second parameter, `liftedSource` |
+
+RxJS’s [internal Operator interface](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Operator.ts#L7-L9) asks for a `call` method. An ordinary JavaScript object can supply it. The choice to read `this` comes from the function wrapper in `operate()`. We can keep the Observable class, its `lift()` method and its `subscribe()` implementation unchanged.
+
+```js
+function createObservableWithOperator(source, connect) {
+  return source.lift({
+    call(destination, liftedSource) {
+      try {
+        return connect(liftedSource, destination)
+      } catch (error) {
+        destination.error(error)
+      }
+    }
+  })
+}
+```
+
+**During composition**, `lift()` remembers the source and the object. **During subscription**, RxJS calls the method with both arguments. The method puts them in the order our initializer expects, passes any cleanup back to RxJS and reports a failure to the destination if connecting throws.
+
+The easiest way to check whether the method depends on `this` is to detach it from its object. Our [verification tests](../examples/verify-operator-function.mjs) do exactly that.
+
+```js
+const invoke = operator.call
+invoke(destination, source)
+```
+
+The rewritten method still connects the same two ends. A custom `lift()` that requires a function could distinguish the two implementations. Our comparison covers the RxJS 7.8.2 calling convention, including [the override on Subject](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subject.ts#L45-L50).
+
+**Try the [apple conveyor](../examples/lift-in-javascript.mjs).** One description serves two displays. The first receives 150 g, 180 g and completion. The second uses `take(1)` and receives 150 g and completion. This cold conveyor starts separately for each display. The second run stops before B.
+
+```bash
+node examples/lift-in-javascript.mjs
+node --test examples/verify-operator-function.mjs
+```
+
+[Read the complete JavaScript rewrite and its eight checks](MIN-18-JavaScript.md#final-demonstration--rewrite-the-names-and-follow-one-apple).
+
+> **The source is known during composition. The destination becomes known during subscription. `connect(source, destination)` brings them together.**
 
 ### The `lift()` workflow in sequence diagrams
 
@@ -383,7 +436,7 @@ Here `subscribe()` returns before A arrives because the source schedules A for l
 
 #### 2. The same workflow with our user-friendly names
 
-Zoom in on the first three lines. With one operator, `source$.pipe(firstOnly)` calls `firstOnly(source$)`. This time the destination has its own lane so we can see when it enters the picture.
+Zoom in on the first three lines. With one operator, `source$.pipe(firstOnly)` calls `firstOnly(source$)`. This diagram uses the functional rewrite. The destination has its own lane so we can see when it enters the picture.
 
 ```mermaid
 sequenceDiagram
@@ -401,7 +454,7 @@ sequenceDiagram
         O-->>A: firstOnly
         A->>O: firstOnly(source)
         O->>O: createObservableWithOperator(source, connect)
-        O->>S: lift(onSubscribe)
+        O->>S: lift(operator)
         S->>R: Store source and operator
         S-->>O: Result Observable
         O-->>A: result$
@@ -410,7 +463,7 @@ sequenceDiagram
         Note over A,D: Subscription time
         A->>R: subscribe(display)
         R->>D: Create destination
-        R->>O: Supply destination and source
+        R->>O: operator.call(destination, source)
         O->>O: connect(source, destination)
         O->>D: Link the new takeSubscriber
         O->>S: subscribe(takeSubscriber)

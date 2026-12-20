@@ -73,7 +73,7 @@ The first two actions happen while we describe the work. The last two happen eac
 
 ## Final demonstration — Rewrite the names and follow one apple
 
-Here is the [RxJS 7.8.2 helper](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L5-L32) rewritten in plain JavaScript. We keep the source’s own `lift()` method. We give the step that calls it a name, `createObservableWithOperator()`, so we can see exactly where the new Observable comes from.
+We can keep [RxJS’s actual `lift()` method](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L60-L65) and give both ends of the connection ordinary parameter names. Here is the complete [functional rewrite](../examples/operator-function.mjs) of `hasLift()` and `operate()`.
 
 ```js
 export function hasLift(source) {
@@ -90,6 +90,36 @@ export function createOperatorFunction(connect) {
 }
 
 function createObservableWithOperator(source, connect) {
+  return source.lift({
+    call(destination, liftedSource) {
+      try {
+        return connect(liftedSource, destination)
+      } catch (error) {
+        destination.error(error)
+      }
+    }
+  })
+}
+```
+
+### Read the code in two passes
+
+**First pass, before subscription.** Calling `createOperatorFunction(connect)` gives us `applyTo`. When `pipe` gives it a source, `hasLift` checks for a callable `lift` method. If that check fails, the caller gets a `TypeError` immediately. Otherwise `source.lift(...)` creates the result Observable. It remembers the source and an object with a method called `call`. The conveyor is still idle.
+
+**Second pass, when a display subscribes.** RxJS prepares a Subscriber for the display. [The subscription code](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L209-L221) makes one call.
+
+```js
+operator.call(subscriber, source)
+```
+
+The first argument arrives as `destination`. The second arrives as `liftedSource`. We pass them on as `connect(liftedSource, destination)`, in the same order we would say “connect the conveyor to the display”.
+
+### Where did `this` go?
+
+In our first translation of [RxJS’s `operate()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L17-L32), we gave `lift()` a function.
+
+```js
+function createObservableWithOperator(source, connect) {
   return source.lift(function onSubscribe(liftedSource) {
     const destination = this
     try {
@@ -101,32 +131,24 @@ function createObservableWithOperator(source, connect) {
 }
 ```
 
-### Read the code in two passes
+A function already has a `call` method, inherited from `Function.prototype`. Calling `onSubscribe.call(subscriber, source)` makes `subscriber` the function’s `this`. Replacing that function with an arrow would lose the supplied destination.
 
-**First pass, before subscription.** Calling `createOperatorFunction(connect)` gives us `applyTo`. When `pipe` gives it a source, `hasLift` checks for a callable `lift` method. If that check fails, the caller gets a `TypeError` immediately. Otherwise `source.lift(...)` creates the result Observable. On a plain Observable, [the real method](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L60-L65) stores the source and the function we named `onSubscribe`. That function has yet to run.
+Our rewrite changes what we pass into `lift()`. The object supplies its **own** method called `call`. That method gets both arguments directly and never reads `this`. RxJS can keep using exactly the same subscription code.
 
-**Second pass, when a display subscribes.** RxJS prepares a Subscriber for the display. In [the subscription code](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L209-L221), the essential call is `operator.call(subscriber, source)`. With our names that reads as follows.
-
-```js
-onSubscribe.call(destination, source)
-```
-
-JavaScript gives `call` a special first argument. It becomes `this` inside `onSubscribe`. The second argument becomes `liftedSource`. That is why we use a regular function here. An arrow would keep the surrounding `this`.
-
-| Inside `onSubscribe` | In everyday language |
+| Expression in the rewrite | What it does |
 | --- | --- |
-| `const destination = this` | Give the display’s Subscriber a name. |
-| `return connect(liftedSource, destination)` | Connect the two ends and pass any cleanup back to RxJS. |
-| `destination.error(error)` | If the connection attempt throws, let the display know through its error handler. |
+| `call(destination, liftedSource)` | Names the receiving Subscriber and the source explicitly. |
+| `return connect(liftedSource, destination)` | Connects them and passes any cleanup back to RxJS. |
+| `destination.error(error)` | Reports a failure if the connection attempt throws. |
 
-We keep `liftedSource` as a separate argument because a custom `lift` method can supply a different source. The `try` block covers the call to `connect`. Errors in a later delivery are handled by the receiver that processes that delivery.
+A custom `lift()` can supply a different source, so we use the `liftedSource` it passes. A custom implementation that requires its argument to be a function could reject our object. The [RxJS 7.8.2 Operator interface](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Operator.ts#L7-L9) only requires a `call` method.
 
 ### Supply the one rule that is specific to apples
 
 Our [runnable example](../examples/lift-in-javascript.mjs) uses the same internal [receiver helper as RxJS 7.8.2's `map`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts#L47-L61). The receiver forwards errors and completion and links cancellation to the display. The one line about apples is `destination.next(apple.grams)`.
 
 ```js
-import { of } from 'rxjs'
+import { of, take } from 'rxjs'
 import { createOperatorSubscriber } from 'rxjs/internal/operators/OperatorSubscriber'
 import { createOperatorFunction } from './operator-function.mjs'
 
@@ -141,10 +163,20 @@ const apples$ = of({ grams: 150 }, { grams: 180 })
 
 const weighApples = createOperatorFunction(connect)
 const weights$ = apples$.pipe(weighApples)
-weights$.subscribe(grams => console.log(grams))
+
+weights$.subscribe(grams => console.log('All weights', grams))
+weights$.pipe(take(1)).subscribe(grams => console.log('First weight', grams))
 ```
 
-Follow the last three lines. The first prepares the rule. The second remembers the source and how to connect. Only the third starts the conveyor. The display receives **150**, then **180**, then completion. Run just the last line again and the same description starts another run.
+The [demonstration](../examples/lift-in-javascript.mjs) records which apples the source actually delivers. Each display starts an independent, synchronous run. There is no sharing or scheduling.
+
+| Step | Source deliveries | What the display receives |
+| --- | --- | --- |
+| Define and apply `weighApples` | None | No display yet |
+| Subscribe the first display | A, B | 150 g, 180 g, completion |
+| Subscribe the second through `take(1)` | A | 150 g, completion |
+
+The second display supplies a new destination. This time it is the receiver prepared by `take(1)`. It closes the connection after A. The second run stops **before the source delivers B**.
 
 > **`operate()` prepares the work. `lift()` remembers the work and its source. `subscribe()` supplies the destination. `connect()` brings them together.**
 
@@ -157,6 +189,17 @@ node examples/lift-in-javascript.mjs
 node --test examples/verify-operator-function.mjs
 ```
 
-The demonstration prints when the conveyor starts and counts the extra subscriptions in the `flatMap` example. [Five checks](../examples/verify-operator-function.mjs) compare our rewrite with the original `operate()` for unsupported sources, custom lifting, independent cleanup, failure during connection and early cancellation with `take(1)`.
+The demonstration also counts the extra subscriptions in the `flatMap` example. The [eight checks](../examples/verify-operator-function.mjs) test the original `operate()` alongside our rewrite and exercise the new method directly.
+
+| Check | What must happen |
+| --- | --- |
+| Unsupported source | Applying the operator throws a `TypeError`. |
+| Custom lifting | The operator honors the supplied source and returns the cleanup function. |
+| Detached method | Saving `operator.call` in a variable and invoking it still supplies both arguments. |
+| Failure in the detached method | The supplied destination receives the error even outside RxJS subscription code. |
+| Live conveyor | With a `Subject`, one display can leave while the other continues. |
+| Independent cleanup | Each subscription releases its own resources exactly once. |
+| Failure during subscription | A thrown setup error reaches the error handler and closes the subscription. |
+| Synchronous cancellation | `take(1)` stops the cold source before B. |
 
 [Follow the calls in the sequence diagrams](MIN-18.md#the-lift-workflow-in-sequence-diagrams) · [Explore when a parameter is evaluated in MIN-19](MIN-19.md)

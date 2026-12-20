@@ -43,7 +43,7 @@ The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the con
 
 **[MIN-18 final conclusion — Why RxJS 5 introduced `lift()`](docs/MIN-18.md#final-conclusion--why-rxjs-5-introduced-lift)** What do `map`, `take` and `mergeMap` share? Follow the RxJS 5 source to see how each operator connects a receiver and decides what to deliver and when to stop.
 
-**[MIN-18 in plain JavaScript — From `flatMap()` to `lift()`](docs/MIN-18-JavaScript.md)** How do you connect a conveyor that sends apples to a display that expects grams? Read the [JavaScript rewrite of `operate()`](docs/MIN-18-JavaScript.md#final-demonstration--rewrite-the-names-and-follow-one-apple) and [run the example](examples/lift-in-javascript.mjs) to see which line starts the conveyor.
+**[MIN-18 in plain JavaScript — From `flatMap()` to `lift()`](docs/MIN-18-JavaScript.md)** How do you connect a conveyor that sends apples to a display that expects grams? The [functional rewrite without `this`](docs/MIN-18.md#a-functional-rewrite-without-this) gives both ends explicit names. [Run the apple conveyor](examples/lift-in-javascript.mjs) to see why only the first display receives apple B’s weight.
 
 | Chapter | Question to try |
 | --- | --- |
