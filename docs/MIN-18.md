@@ -304,6 +304,159 @@ const connection = firstApple$.subscribe(showApple) // triggers init()
 
 **`init()` is where the static description of a reactive computation becomes an active reactive computation.**
 
+### The `lift()` workflow in sequence diagrams
+
+Imagine a cold conveyor scheduled to deliver apples A, B and C at 10, 20 and 30 ms after subscription. Closing the connection cancels pending deliveries. We want just the first apple.
+
+```js
+const firstOnly = take(1)
+const result$ = source$.pipe(firstOnly)
+const connection = result$.subscribe(display)
+```
+
+**Which line runs `lift()`? Which line starts the conveyor?** Applying `firstOnly` on the second line runs `lift()`. Only the third line opens a connection. We could pause for five minutes between the second and third lines and still receive A ten milliseconds after subscribing.
+
+On the first line, `take` accepts a number and returns a function. That alone makes it a higher-order function. Compare it with `filter(isPositive)`. One factory takes a count, the other a predicate. Both use `operate(init)` to turn their own subscription logic into a reusable `OperatorFunction`.
+
+#### 1. From configuration to termination
+
+Read from top to bottom. The first lane groups the application with the destination Subscriber that RxJS creates for its display. The operator lane follows the functions behind `take(1)`. The separate `takeSubscriber` lane shows the receiver created for this run.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as App and destination
+    participant R as Result Observable
+    participant O as Operator logic
+    participant T as takeSubscriber
+    participant S as Source Observable
+
+    rect rgba(75, 145, 235, 0.12)
+        Note over A,S: Configuration
+        A->>O: take(1)
+        O->>O: operate(init)
+        O-->>A: firstOnly
+    end
+    rect rgba(52, 170, 105, 0.12)
+        Note over A,S: Composition
+        A->>S: pipe(firstOnly)
+        S->>O: firstOnly(source)
+        O->>S: lift(operator)
+        S->>R: Store source and operator on result$
+        S-->>O: Result Observable
+        O-->>S: Result Observable
+        S-->>A: result$
+    end
+    Note over A,S: Time may pass. The source is still idle.
+    rect rgba(232, 164, 43, 0.14)
+        Note over A,S: Activation at 0 ms
+        A->>R: subscribe(display)
+        R->>A: Create destination Subscriber
+        R->>O: operator.call(destination, source)
+        O->>O: init(source, destination)
+        O->>O: Set seen to zero
+        O->>T: createOperatorSubscriber
+        T->>A: destination.add(this)
+        O->>S: subscribe(takeSubscriber)
+        R-->>A: Return Subscription
+    end
+    rect rgba(151, 99, 215, 0.12)
+        Note over A,S: Execution at 10 ms
+        S->>T: next(A)
+        T->>T: Increment seen to one
+        T->>A: destination.next(A)
+    end
+    rect rgba(225, 95, 95, 0.12)
+        Note over A,S: Termination at 10 ms
+        T->>A: destination.complete()
+        A->>T: Unsubscribe linked receiver
+        T->>S: Run source teardown
+        Note over T,S: Cancel B and C
+    end
+```
+
+The link established by [`destination.add(this)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L47-L55) explains why the last two deliveries disappear. When [`take(1)` requests completion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L53-L70), the destination [completes the display and unsubscribes](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L124-L131). That closes its linked receiver and releases this source connection.
+
+Here `subscribe()` returns before A arrives because the source schedules A for later. With a synchronous source such as `of(A, B, C)`, delivery and teardown can both finish before `subscribe()` returns.
+
+#### 2. The same workflow with our user-friendly names
+
+Zoom in on the first three lines. With one operator, `source$.pipe(firstOnly)` calls `firstOnly(source$)`. This time the destination has its own lane so we can see when it enters the picture.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Application
+    participant O as Operator logic
+    participant S as Source Observable
+    participant R as Result Observable
+    participant D as Destination Subscriber
+
+    rect rgba(75, 145, 235, 0.12)
+        Note over A,D: Construction time
+        A->>O: take(1)
+        O->>O: createPipeableOperator(init)
+        O-->>A: firstOnly
+        A->>O: firstOnly(source)
+        O->>S: createObservableWithOperator(operator)
+        S->>R: Store source and operator
+        S-->>O: Result Observable
+        O-->>A: result$
+    end
+    rect rgba(52, 170, 105, 0.12)
+        Note over A,D: Subscription time
+        A->>R: subscribe(display)
+        R->>D: Create destination
+        R->>O: Supply destination and source
+        O->>O: connectSourceToDestination(source, destination)
+        O->>D: Link the new takeSubscriber
+        O->>S: subscribe(takeSubscriber)
+        R-->>A: Return Subscription
+    end
+```
+
+#### 3. Where source and destination meet
+
+For `take(1)`, the initializer has three responsibilities. It starts the counter, defines how to react to each value and links the receiver to the destination before subscribing upstream.
+
+```mermaid
+flowchart TD
+    S["Source remembered during composition"] -->|source| I["init(source, destination)"]
+    D["Subscriber supplied at activation"] -->|destination| I
+    I --> C["Start the counter at zero"]
+    I --> P["Define how to handle the first value"]
+    I --> L["Link cancellation to the destination"]
+    C --> T["takeSubscriber"]
+    P --> T
+    L --> T
+    T --> U["source.subscribe(takeSubscriber)"]
+```
+
+#### 4. One description, two subscriptions
+
+Keep `result$` and subscribe two displays independently. With no sharing, how many times does each step run?
+
+| Step | When it runs | Calls |
+| --- | --- | ---: |
+| `take(1)` | Call the factory with a count of one | 1 |
+| `operate(init)` | Create the reusable operator function | 1 |
+| `source.lift(operator)` | Apply the function once to this source | 1 |
+| `result$.subscribe(display)` | Once per display | 2 |
+| `operator.call(destination, source)` | Once per activation | 2 |
+| `init(source, destination)` | Start a fresh counter for each connection | 2 |
+| `createOperatorSubscriber(...)` | Prepare one receiver per connection | 2 |
+| `source.subscribe(takeSubscriber)` | Open one source connection per display | 2 |
+
+Both displays get a first apple because each subscription owns its own counter. If the second display subscribes at 40 ms, it receives its A at 50 ms, long after the first connection closed at 10 ms.
+
+#### 5. The essential architectural insight
+
+**The `lift()` workflow is a collaboration of functions separated in responsibility and in time.**
+
+> **RxJS constructs the description of a computation during composition and constructs the machinery of that computation during subscription.**
+
+One description can give rise to many independent executions. [Moving `share()` across an operator](#what-happens-when-two-displays-share-one-conveyor) changes which work those executions share.
+
 ### Run the checks
 
 After the [one-time installation](../README.md#run-the-examples), run `node --test examples/verify-min-18.mts` for the nine runtime tests. Node strips the types. To verify all 14 substitutions against the RxJS 7.8.2 declarations, run the following from the repository root. Six checks cover Observable, Observer and Subject. Eight more test the operator input alone, the output alone, both together and the case where one type occupies both positions.
