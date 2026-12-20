@@ -33,9 +33,9 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 </details>
 
-## Research program — MIN-01 to MIN-17
+## Research program — MIN-01 to MIN-18
 
-All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [MIN-17](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) summarizes the findings for each hypothesis.
+The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the conclusion from the perspective of the Observer. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [MIN-17](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) summarizes the findings for each hypothesis.
 
 **[Final conclusion — Can flatMap implement every RxJS operator?](docs/CONCLUSION.md)** We evaluate Paul Taylor’s statement, show why a single reading followed by silence tests the limits of `flatMap`, and propose a reformulation.
 
@@ -60,6 +60,7 @@ All 17 chapters are complete. The [research roadmap](docs/ROADMAP.md) sets out t
 | [MIN-15 — Value Transformation versus Observer Transformation](docs/MIN-15.md) | Both displays receive 65 and completion. Why does one reader also read 90 and 42? |
 | [MIN-16 — Compositional Minimalism versus Implementation Minimalism](docs/MIN-16.md) | Why can a second score still cause an error while the first pass is on display? |
 | [MIN-17 — Expressive Power versus Execution Efficiency](docs/MIN-17.md) | How can a search pass 1,093 examples and still report an empty result after showing 65? |
+| [MIN-18 — From flatMap to lift — Covariance and Contravariance](docs/MIN-18.md) | How can we turn a weight display into an apple receiver without turning grams back into apples? |
 
 ## Explore the project
 
@@ -81,6 +82,8 @@ MIN-10 through MIN-12 ask **what an observer can tell apart**. A newcomer can re
 MIN-13 through MIN-15 follow **one subscription in both directions**. Start with [Paul Taylor’s examples](docs/MIN-13.md) of building operators with `flatMap`. Then follow a display back through two maps to the source. The last map connects first and projects last. In the [synchronous reader experiment](examples/verify-min-15.mts), swapping two lines changes how many scores the reader processes even though the display shows exactly the same thing.
 
 MIN-16 and MIN-17 return to **the first passing score**. [Two displays](docs/MIN-16.md) can use the same connection code while one stops at the first pass and the other waits for the last. Then [move the first pass](docs/MIN-17.md) from position 1 to position 100,000. The display still receives 65 and completion. In one construction the number of inner subscriptions rises from 2 to 100,001.
+
+MIN-18 asks **which way the types point**. One function turns a source of apples into a source of weights. The same function turns a receiver of weights into a receiver of apples. In the [two-display experiment](examples/verify-min-18.mts), moving the scale across `share()` leaves both displays unchanged and doubles the number of weighings.
 
 ## Run the examples
 

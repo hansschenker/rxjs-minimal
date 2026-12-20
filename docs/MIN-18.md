@@ -1,0 +1,143 @@
+# MIN-18 — From flatMap to lift — Covariance and Contravariance
+
+[RxJS Minimal](../README.md) · [MIN-17](MIN-17.md) · [Conclusion of MIN-01 through MIN-17](CONCLUSION.md) · [7 executable tests](../examples/verify-min-18.mts) · RxJS 7.8.2
+
+**Research direction** — [Hans Schenker](https://github.com/hansschenker)
+
+**Analysis and verification** — [ChatGPT](https://chatgpt.com/) (OpenAI)
+
+## Intuition — Which way does the scale work?
+
+An apple conveyor delivers two different apples, A and B. Each weighs 150 grams. The display accepts numbers. We have one function, `weigh: Apple → number`.
+
+We can put the scale on the conveyor and produce a stream of weights. We can also fit the scale to the display and give the conveyor a receiver that accepts apples.
+
+**How can the second construction go backwards if we cannot recover an apple from 150 grams?**
+
+| Given one function `f: A → B` | What we start with | What we obtain |
+| --- | --- | --- |
+| Map the source | `Observable<A>` | `Observable<B>` |
+| Adapt the destination | `Observer<B>` | `Observer<A>` |
+
+The second row reverses the order of the **receiver types**. When an apple arrives, both constructions still call `weigh(apple)`. **We reverse the construction of the receiver while using the original function in its original direction.**
+
+> **From `flatMap` to `lift`, the perspective shifts from covariant Observable composition to contravariant Observer adaptation.**
+
+This is our reading of the design. Calling `flatMap` covariant and `lift` contravariant would be misleading. Both directions coexist inside a single `map`. In RxJS 7.8.2, even `flatMap` uses the machinery of `lift`.
+
+## Why Taylor moved the discussion from flatMap to lift
+
+In [his RxJS 5 presentation](https://www.youtube.com/watch?v=FwsITFVks38&t=101s), Paul Taylor shows how a projection can return one value in an Observable for a map, or choose between one value and none for a filter. At [02:43](https://www.youtube.com/watch?v=FwsITFVks38&t=163s) he credits Erik Meijer with suggesting a different way to implement operators.
+
+| Question | What the operator author receives | What the author decides |
+| --- | --- | --- |
+| What should each apple contribute? | A value and its index in a `flatMap` projection | Which inner Observable to return. The merge policy allows overlap by default. |
+| How can this display receive apples? | At subscription, a destination Subscriber and the source | How to connect, handle `next`, `error` and `complete`, and link the lifetimes. |
+
+In Taylor’s simplified notation the `flatMap` projection has type `A → Observable<B>`. RxJS also accepts other `ObservableInput` values. Its projection sees each admitted input. The surrounding merge decides what to do when a source or inner completes.
+
+Compare `map(weigh)` with `mergeMap(apple => of(weigh(apple)))`. For two apples the latter starts two singleton inner subscriptions. A direct map calls the projection twice without those inner subscriptions. [MIN-13](MIN-13.md) counts the work. [MIN-17](MIN-17.md) separates counting from measuring elapsed time.
+
+[Taylor’s 2015 proposal](https://github.com/ReactiveX/rxjs/issues/60) also aimed to shorten the subscription call stack, reduce temporary closures and let a custom Observable type preserve its methods through composition. [Ben Lesh suggested a debugger](https://github.com/ReactiveX/rxjs/issues/60#issuecomment-120476702) that could wrap the receivers of lifted operators. A construction trace can reveal which stages exist. To see which actually run, a debugger also has to follow subscriptions, notifications and teardown.
+
+### What exactly is reversed?
+
+[Taylor’s later explanation](https://github.com/ReactiveX/rxjs/issues/2911#issuecomment-344475707) distinguishes the simple receiver factory from the implementation that also controls source subscription.
+
+| Phase | What happens in a chain of ordinary maps |
+| --- | --- |
+| Description and composition | Starting at the source, each map builds a new Observable description. |
+| Activation | Starting at the destination, each map prepares the receiver needed by the preceding stage. The last map connects first. |
+| Execution | Values move from source to destination. The first map projects first. |
+| Termination | Source errors and completion travel downstream. Closing a destination releases its linked upstream subscriptions. Explicit cancellation sends no completion notification. |
+
+In 7.8.2, [`flatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/flatMap.ts) aliases [`mergeMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts#L81-L94). Both `mergeMap` and [`map`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts#L47-L61) use [`operate`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L17-L32), which calls [`source.lift`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L52-L65). On a plain Observable, `lift` stores the source and operator on a new Observable. Later [`subscribe`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L205-L229) invokes the operator with the destination and source.
+
+A [Subscriber](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L10-L55) is both an Observer and a Subscription. It can receive a value and own the connection that delivered it. **`Observer<B> → Observer<A>` describes the adapter.** Applying `lift` with that operator to an `Observable<A>` returns an `Observable<B>`. RxJS 7.8.2 marks direct use of `lift` as deprecated. [MIN-14](MIN-14.md) traces the internal calls.
+
+## Specification — Who can replace whom?
+
+Every apple is a fruit. A pear is a fruit too. Imagine replacing either end of our conveyor.
+
+| Role | Safe substitution | Why |
+| --- | --- | --- |
+| **Covariant** producer | Use `Observable<Apple>` where `Observable<Fruit>` is expected. | A buyer accepting fruit can receive every apple. |
+| **Contravariant** consumer | Use `Observer<Fruit>` where `Observer<Apple>` is expected. | A worker handling any fruit can handle every apple. |
+| **Invariant** reader and writer | Keep `Subject<Apple>` and `Subject<Fruit>` distinct. | Widening lets someone send a pear to apple readers. Narrowing promises apples to a reader who might receive a pear. |
+
+The substitution example uses a subtype relationship. The scale example uses an arbitrary function. For `Apple → Fruit`, we simply view an apple as a fruit. For `Apple → number`, we actually weigh it. Both examples show which direction the producer and receiver types take.
+
+### Why consuming a consumer gives a producer
+
+Keep just the part of the subscription contract that carries the value type.
+
+```ts
+type Receive<T> = (value: T) => void
+type Connect<T> = (receive: Receive<T>) => Subscription
+```
+
+A receiver takes `T` as input. A connection takes that receiver as input. Each input position reverses the direction of safe substitution. The two reversals cancel. A connection that supplies apples can safely accept any receiver prepared for fruit.
+
+Erik Meijer calls duality [“buy one, get one free”](https://csl.stanford.edu/~christos/pldi2010.fit/meijer.duality.pdf). In *Subject/Observer is Dual to Iterator*, he derives a push protocol from a pull protocol and writes the .NET interfaces as `IObservable<out T>` and `IObserver<in T>`. Our RxJS example applies that way of looking for a complementary perspective.
+
+- **Duality** asks what happens when we reverse a protocol, as in pulling and pushing values.
+- **Inversion of control** asks who invokes whom. After we supply an operator, RxJS invokes its subscription logic when a consumer connects.
+- **Variance** asks which substitutions preserve the contract. It says nothing about when an apple arrives.
+
+## Verification — Move the scale
+
+The [experiment](../examples/verify-min-18.mts) supplies this small teaching adapter. We assume a pure, non-throwing, unary projection and an ordinary display. The name `contramap` is local to the example.
+
+```ts
+const contramap = <A, B>(project: (value: A) => B) =>
+  (destination: Observer<B>): Observer<A> => ({
+    next: value => destination.next(project(value)),
+    error: (error: unknown) => destination.error(error),
+    complete: () => destination.complete()
+  })
+
+// Two independent runs with fresh displays
+const left = apples$.pipe(map(weigh)).subscribe(leftDisplay)
+const right = apples$.subscribe(contramap(weigh)(rightDisplay))
+```
+
+Each subscription starts a fresh run of the cold source. Apples arrive at 1 and 3 ms. Both displays show 150 twice and complete at 5 ms. Neither construction introduces a scheduler. The tests also compare empty completion, a source failure and cancellation at 2 ms. In the cancellation case both displays see just one 150 and both connections end silently at 2 ms.
+
+The adapter forwards source errors. A projection that throws inside a plain observer's `next` would be a consumer error. Native `map` routes projection failures into the stream's error channel. The adapter also leaves cancellation to whoever holds the returned subscription. [MIN-15](MIN-15.md) shows why attaching a teardown after a synchronous source has started can be too late.
+
+### What happens when two displays share one conveyor?
+
+Both displays connect before the first apple. Predict the number of calls to `weigh`.
+
+| What the displays share | Conveyor connections | What each display shows | Apples weighed, in order |
+| --- | ---: | --- | --- |
+| Weights with `map(weigh), share()` | 1 | 150, 150 | A, B |
+| Apples with `share()` and one adapted receiver per display | 1 | 150, 150 | A, A, B, B |
+
+**One shared conveyor can still have two scales.** Moving the projection across the sharing boundary preserves the displayed values here and doubles the number of calls to `weigh`. What we get for free is a second use of the same rule. Where we apply it determines how many times it runs.
+
+### Does selecting one apple stop the conveyor?
+
+Change the requirement. We want the first apple, then immediate completion. A arrives at 10 ms, B at 20 ms and the source is due to fail at 30 ms. Each workflow has its own cold subscription.
+
+| Workflow | At 10 ms | At 30 ms | Source connection ends |
+| --- | --- | --- | --- |
+| `mergeMap((apple, i) => i === 0 ? of(apple) : EMPTY)` | A | Error | 30 ms |
+| `take(1)` | A and completion | Already disconnected | 10 ms |
+
+Completing the singleton inner leaves the outer subscription open. [`take(1)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L48-L70) requests completion on the destination after delivering A. That closes the linked subscription before B arrives. [MIN-06](MIN-06.md) and the [original conclusion](CONCLUSION.md) explain the limits of the restricted vocabulary. On a shared conveyor, one display can detach while another keeps the conveyor running.
+
+**Variance explains which receiver fits. The operator decides what to deliver. Subscription ownership determines which work can stop.**
+
+### Run the checks
+
+After the [one-time installation](../README.md#run-the-examples), run `node --test examples/verify-min-18.mts` for the seven runtime tests. Node strips the types. To check the six possible substitutions in the table against the actual RxJS 7.8.2 declarations, run the following from the repository root.
+
+```bash
+npm install --no-save --no-package-lock rxjs@7.8.2 typescript@5.9.3 @types/node@24.19.5
+npx tsc --strict --noEmit --target es2022 --module nodenext examples/verify-min-18.mts
+```
+
+The checks use the complete declared types. TypeScript [checks method parameters differently from function properties](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html#strict-function-types). A smaller interface with only a `next` method can give different results.
+
+[Return to RxJS Minimal](../README.md) · [Research roadmap](ROADMAP.md)

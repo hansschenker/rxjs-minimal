@@ -25,8 +25,9 @@ Find a minimal generating vocabulary for reactive computation, relative to expli
 | MIN-15 | [Value Transformation versus Observer Transformation](MIN-15.md) | [15 tests](../examples/verify-min-15.mts) pass, comparing scheduled and synchronous delivery, early completion and teardown order |
 | MIN-16 | [Compositional Minimalism versus Implementation Minimalism](MIN-16.md) | [16 tests](../examples/verify-min-16.mts) pass, comparing first and last matches, shared connection code and the order of predicate evaluation |
 | MIN-17 | [Expressive Power versus Execution Efficiency](MIN-17.md) | [13 tests](../examples/verify-min-17.mts) pass, including 1,093 input sequences, two nested counterexamples and measured inner starts. [Benchmark](../examples/measure-min-17.mts) run separately. |
+| MIN-18 | [From flatMap to lift — Covariance and Contravariance](MIN-18.md) | [7 tests](../examples/verify-min-18.mts) pass, comparing source and receiver transformations, sharing and lifetime. Six strict TypeScript checks cover safe substitution. |
 
-**All 17 chapters are complete.** The [final assessment of H1, H2 and H3](MIN-17.md#what-did-the-seventeen-chapters-establish) distinguishes the constructions we verified, the restricted hypothesis we refuted and the general question that remains open.
+**The original 17 chapters are complete.** MIN-18 follows up on their conclusion. The [final assessment of H1, H2 and H3](MIN-17.md#what-did-the-seventeen-chapters-establish) distinguishes the constructions we verified, the restricted hypothesis we refuted and the general question that remains open.
 
 [Final conclusion — Can flatMap implement every RxJS operator?](CONCLUSION.md) evaluates Paul Taylor’s statement and presents our proposed reformulation.
 
@@ -57,7 +58,7 @@ The initial H3 vocabulary includes `mergeMap`, `of`, `EMPTY`, `NEVER`, `throwErr
 
 ## Verification
 
-The [full suite](../README.md#run-the-examples) passed all 212 tests with RxJS 7.8.2 and Node.js 24.24.0. Some tests assert the exact difference between a candidate and the reference.
+The [full suite](../README.md#run-the-examples) passed all 219 tests with RxJS 7.8.2 and Node.js 24.24.0. Some tests assert the exact difference between a candidate and the reference.
 
 Compare values, ordering, virtual time, completion, errors, subscription and teardown traces, reentrancy, state isolation and sharing across subscriptions. Record assumptions and counterexamples. Benchmark performance separately. Passing finite tests does not prove universal equivalence or minimality.
 
