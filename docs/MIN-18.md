@@ -203,6 +203,24 @@ Completing the singleton inner leaves the outer subscription open. [`take(1)`](h
 
 **Variance explains which receiver fits. The operator decides what to deliver. Subscription ownership determines which work can stop.**
 
+### User-friendly names for `operate()`, `lift()` and `init()`
+
+When does the conveyor actually start? Follow [`take(1)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L48-L70) through three steps. The middle column gives our teaching names for the [RxJS 7.8.2 internals](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/lift.ts#L13-L32). Application code keeps the usual RxJS names.
+
+| RxJS internal | Teaching name | What happens in this example |
+| --- | --- | --- |
+| `operate()` | `createPipeableOperator()` | **Configuration.** Calling `take(1)` creates a reusable function that will accept a source Observable. |
+| `lift()` | **`createObservableWithOperator()`** | **Composition.** Applying that function creates a new Observable that remembers the source and the operator to invoke on subscription. |
+| `init()` | `connectSourceToDestination()` | **Activation.** On each subscription, this initializer starts a fresh counter, prepares the receiver and subscribes it to the source. |
+
+```ts
+const firstOnly = take<Apple>(1)                    // calls operate()
+const firstApple$ = apples$.pipe(firstOnly)         // calls lift()
+const connection = firstApple$.subscribe(showApple) // triggers init()
+```
+
+**Our preferred name for `lift()` is `createObservableWithOperator()`.** We also considered `createLinkedObservable()` and `createOperatorObservable()`. The preferred name tells us both what we create and what we attach to it. We reserve **connect** for the third step. With a cold conveyor, the first two lines can run without a single apple moving.
+
 ### Run the checks
 
 After the [one-time installation](../README.md#run-the-examples), run `node --test examples/verify-min-18.mts` for the nine runtime tests. Node strips the types. To verify all 14 substitutions against the RxJS 7.8.2 declarations, run the following from the repository root. Six checks cover Observable, Observer and Subject. Eight more test the operator input alone, the output alone, both together and the case where one type occupies both positions.
