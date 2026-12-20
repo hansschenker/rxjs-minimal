@@ -33,9 +33,9 @@ Replace `throwIfEmpty()` with `defaultIfEmpty(0)` and the compact name becomes `
 
 </details>
 
-## Research program — MIN-01 to MIN-18
+## Research program — MIN-01 to MIN-19
 
-The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the conclusion from the perspective of the Observer. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [MIN-17](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) summarizes the findings for each hypothesis.
+The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the conclusion from the perspective of the Observer. [MIN-19](docs/MIN-19.md) explores how the moment we read a parameter changes the result. The [research roadmap](docs/ROADMAP.md) sets out the hypotheses, permitted building blocks and verification criteria. [MIN-17](docs/MIN-17.md#what-did-the-seventeen-chapters-establish) summarizes the findings for each hypothesis.
 
 **[Final conclusion — Can flatMap implement every RxJS operator?](docs/CONCLUSION.md)** We evaluate Paul Taylor’s statement, show why a single reading followed by silence tests the limits of `flatMap`, and propose a reformulation.
 
@@ -63,6 +63,7 @@ The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the con
 | [MIN-16 — Compositional Minimalism versus Implementation Minimalism](docs/MIN-16.md) | Why can a second score still cause an error while the first pass is on display? |
 | [MIN-17 — Expressive Power versus Execution Efficiency](docs/MIN-17.md) | How can a search pass 1,093 examples and still report an empty result after showing 65? |
 | [MIN-18 — From flatMap to lift — Covariance and Contravariance](docs/MIN-18.md) | How can we turn a weight display into an apple receiver without turning grams back into apples? |
+| [MIN-19 — Temporal Parameterization in RxJS](docs/MIN-19.md) | How can the same comparison accept three equally heavy apples, none of them or just B? |
 
 ## Explore the project
 
@@ -88,6 +89,8 @@ MIN-16 and MIN-17 return to **the first passing score**. [Two displays](docs/MIN
 MIN-18 asks **which way the types point**. One function turns a source of apples into a source of weights. The same function turns a receiver of weights into a receiver of apples. In the [two-display experiment](examples/verify-min-18.mts), moving the scale across `share()` leaves both displays unchanged and doubles the number of weighings.
 
 Apply Anders Hejlsberg’s safety test to [one RxJS operator](docs/MIN-18.md#one-operatorfunction-two-directions). Its input is contravariant and its output is covariant. Two apple sorters fit the same `OperatorFunction<Apple, Fruit>` position. Why does one disconnect after the first apple?
+
+MIN-19 asks **when the sorter reads the minimum weight**. Try [`atDefinition`, `perSubscription` and `perValue`](examples/min-19.mts) with the same three apples and two displays. The [ten tests](examples/verify-min-19.mts) show why two displays can share one reading and why one display can trigger two readings.
 
 ## Run the examples
 
