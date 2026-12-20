@@ -95,7 +95,7 @@ A saved function can still read a changing variable. To keep a minimum fixed, re
 
 ### Where does the call belong in the MIN-18 workflow?
 
-[MIN-18 traced how `init()` receives its source and destination](MIN-18.md#how-init-gets-its-source-and-destination). That trace gives us three places to call a parameter provider.
+In the [plain JavaScript demonstration](MIN-18-JavaScript.md), we called the initializer `connect(source, destination)`. [MIN-18 traced how `init()` receives those two arguments](MIN-18.md#how-init-gets-its-source-and-destination). That trace gives us three places to call a parameter provider.
 
 | Moment | In a directly implemented operator | In our experiment |
 | --- | --- | --- |

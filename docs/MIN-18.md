@@ -1,6 +1,6 @@
 # MIN-18 — From flatMap to lift — Covariance and Contravariance
 
-[RxJS Minimal](../README.md) · [MIN-17](MIN-17.md) · [Conclusion of MIN-01 through MIN-17](CONCLUSION.md) · [9 runtime tests and 14 type checks](../examples/verify-min-18.mts) · RxJS 7.8.2
+[Start with plain JavaScript](MIN-18-JavaScript.md) · [RxJS Minimal](../README.md) · [MIN-17](MIN-17.md) · [Conclusion of MIN-01 through MIN-17](CONCLUSION.md) · [9 runtime tests and 14 type checks](../examples/verify-min-18.mts) · RxJS 7.8.2
 
 **Research direction** — [Hans Schenker](https://github.com/hansschenker)
 
@@ -280,10 +280,12 @@ Return to the apple conveyor and follow [`take(1)`](https://github.com/ReactiveX
 
 | RxJS name | Teaching name | Responsibility |
 | --- | --- | --- |
-| `operate()` | `createPipeableOperator()` | Prepare a reusable operator from the initializer. |
+| `operate()` | `createOperatorFunction()` | Prepare a reusable operator from the initializer. |
 | `lift()` | **`createObservableWithOperator()`** | Create an Observable that remembers its source and operator. |
 | `subscribe()` | `subscribe()` | Activate the stage and supply the destination Subscriber to the stored operator. |
-| `init()` | `connectSourceToDestination()` | Start a fresh counter, prepare the receiver and subscribe it to the source. |
+| `init()` | `connect(source, destination)` | Start a fresh counter, prepare the receiver and subscribe it to the source. |
+
+Our earlier names were `createPipeableOperator()` and `connectSourceToDestination()`. In the [plain JavaScript demonstration](MIN-18-JavaScript.md#final-demonstration--rewrite-the-names-and-follow-one-apple), `createOperatorFunction()` names the function it returns, and the arguments of `connect(source, destination)` name the two ends.
 
 Four roles appear in three lines of JavaScript. The last line accounts for two of them. We call `subscribe()`, and RxJS invokes the initializer for us.
 
@@ -395,10 +397,11 @@ sequenceDiagram
     rect rgba(75, 145, 235, 0.12)
         Note over A,D: Construction time
         A->>O: take(1)
-        O->>O: createPipeableOperator(init)
+        O->>O: createOperatorFunction(connect)
         O-->>A: firstOnly
         A->>O: firstOnly(source)
-        O->>S: createObservableWithOperator(operator)
+        O->>O: createObservableWithOperator(source, connect)
+        O->>S: lift(onSubscribe)
         S->>R: Store source and operator
         S-->>O: Result Observable
         O-->>A: result$
@@ -408,7 +411,7 @@ sequenceDiagram
         A->>R: subscribe(display)
         R->>D: Create destination
         R->>O: Supply destination and source
-        O->>O: connectSourceToDestination(source, destination)
+        O->>O: connect(source, destination)
         O->>D: Link the new takeSubscriber
         O->>S: subscribe(takeSubscriber)
         R-->>A: Return Subscription

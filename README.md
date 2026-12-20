@@ -43,6 +43,8 @@ The original 17 chapters are complete. [MIN-18](docs/MIN-18.md) revisits the con
 
 **[MIN-18 final conclusion — Why RxJS 5 introduced `lift()`](docs/MIN-18.md#final-conclusion--why-rxjs-5-introduced-lift)** What do `map`, `take` and `mergeMap` share? Follow the RxJS 5 source to see how each operator connects a receiver and decides what to deliver and when to stop.
 
+**[MIN-18 in plain JavaScript — From `flatMap()` to `lift()`](docs/MIN-18-JavaScript.md)** How do you connect a conveyor that sends apples to a display that expects grams? Read the [JavaScript rewrite of `operate()`](docs/MIN-18-JavaScript.md#final-demonstration--rewrite-the-names-and-follow-one-apple) and [run the example](examples/lift-in-javascript.mjs) to see which line starts the conveyor.
+
 | Chapter | Question to try |
 | --- | --- |
 | [MIN-01 — From Meaningful Names to Fundamental Compositions](docs/MIN-01.md) | Which decision is hidden inside a familiar name? |
@@ -98,7 +100,8 @@ Use Node.js 24 and npm from the repository root. The TypeScript files run direct
 
 ```bash
 npm install --no-save --no-package-lock rxjs@7.8.2
-node --test "examples/verify*.mts"
+node --test "examples/verify*.mts" "examples/verify*.mjs"
+node examples/lift-in-javascript.mjs
 node examples/measure-map.mts
 node examples/measure-min-12.mts
 node examples/measure-min-17.mts
